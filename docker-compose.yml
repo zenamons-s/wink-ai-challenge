@@ -1,0 +1,44 @@
+services:
+  wink-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend
+    container_name: wink-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - ./backend:/app/backend
+      - ./requirements.txt:/app/requirements.txt
+    networks:
+      - wink-network
+
+  wink-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+    container_name: wink-frontend
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    depends_on:
+      wink-backend:
+        condition: service_healthy
+
+    # ❗ УБРАЛ МОНТИРОВАНИЕ ПАПКИ — оно ломало приложение
+    # Если оставить, контейнер стирает /app/frontend внутри себя.
+    volumes: [ ]
+
+    networks:
+      - wink-network
+
+networks:
+  wink-network:
+    driver: bridge
